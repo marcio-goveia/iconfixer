@@ -2,6 +2,6 @@
 
 import sys
 
-from cracha.app import main
+from iconfixer.app import main
 
 sys.exit(main())

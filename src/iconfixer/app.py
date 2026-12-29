@@ -12,11 +12,11 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-from cracha import APP_ID, __version__, extension, host, icons, integration  # noqa: E402
-from cracha import entries as desktop  # noqa: E402
-from cracha.analysis import Analysis, analyze  # noqa: E402
-from cracha.picker import Picker  # noqa: E402
-from cracha.window import WindowInfo  # noqa: E402
+from iconfixer import APP_ID, __version__, extension, host, icons, integration  # noqa: E402
+from iconfixer import entries as desktop  # noqa: E402
+from iconfixer.analysis import Analysis, analyze  # noqa: E402
+from iconfixer.picker import Picker  # noqa: E402
+from iconfixer.window import WindowInfo  # noqa: E402
 
 HINT = "Clique na janela sem ícone · Esc cancela"
 ICON_SIZE = 64
@@ -25,7 +25,7 @@ REFRESH_ATTEMPTS = 8
 
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Crachá", default_width=620, default_height=760)
+        super().__init__(application=app, title="IconFixer", default_width=620, default_height=760)
         self.picker = Picker()
         self.analysis: Analysis | None = None
         self.candidates: list[icons.Candidate] = []
@@ -45,7 +45,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _start_page(self):
         self.start_status = Adw.StatusPage(icon_name=APP_ID)
         self._fill_start_page()
-        return self._page(self.start_status, "Crachá", "start")
+        return self._page(self.start_status, "IconFixer", "start")
 
     def _fill_start_page(self):
         """Offer picking, or whatever is missing for it to work."""
@@ -57,22 +57,22 @@ class MainWindow(Adw.ApplicationWindow):
             button.connect("clicked", lambda _b: self.start_picking())
         elif not extension.is_gnome():
             title = "Funciona apenas no GNOME"
-            text = "O Crachá ainda não sabe identificar janelas em outros ambientes."
+            text = "O IconFixer ainda não sabe identificar janelas em outros ambientes."
             button = None
         elif extension.extensions_disabled():
             title = "As extensões estão desligadas"
-            text = "Ligue as extensões no app Extensões do GNOME e abra o Crachá de novo."
+            text = "Ligue as extensões no app Extensões do GNOME e abra o IconFixer de novo."
             button = None
         elif extension.is_installed():
             title = "Falta entrar de novo na sessão"
-            text = "O GNOME só carrega a extensão do Crachá no próximo login."
+            text = "O GNOME só carrega a extensão do IconFixer no próximo login."
             button.set_label("Encerrar sessão…")
             button.connect("clicked", lambda _b: extension.request_logout())
         else:
             title = "Ative a seleção de janelas"
             text = (
                 "O GNOME só revela em qual janela você clicou por meio de uma extensão. "
-                "O Crachá já traz a dele; depois de ativar, entre de novo na sessão uma vez."
+                "O IconFixer já traz a dele; depois de ativar, entre de novo na sessão uma vez."
             )
             button.set_label("Ativar extensão")
             button.connect("clicked", self._on_activate)
@@ -82,7 +82,7 @@ class MainWindow(Adw.ApplicationWindow):
         if button:
             box.append(button)
         if integration.can_integrate():
-            add = Gtk.Button(label="Adicionar o Crachá ao menu", css_classes=["pill"])
+            add = Gtk.Button(label="Adicionar o IconFixer ao menu", css_classes=["pill"])
             add.connect("clicked", self._on_integrate)
             box.append(add)
         self.start_status.set_child(box)
@@ -94,7 +94,7 @@ class MainWindow(Adw.ApplicationWindow):
             self._toast(f"Não foi possível adicionar ao menu: {error}")
             return
         self._fill_start_page()
-        self._toast("O Crachá está no menu de aplicativos")
+        self._toast("O IconFixer está no menu de aplicativos")
 
     def _on_activate(self, _button):
         try:
@@ -405,7 +405,7 @@ def self_test() -> int:
         "system programs": host.call("run", ["sh", "-c", "ls / >/dev/null"])[0] == 0,
         "entries": bool(desktop.load_entries()),
     }
-    print(f"Crachá {__version__}, GTK 4.{Gtk.get_minor_version()}, libadwaita 1.{Adw.MINOR_VERSION}")
+    print(f"IconFixer {__version__}, GTK 4.{Gtk.get_minor_version()}, libadwaita 1.{Adw.MINOR_VERSION}")
     for name, passed in checks.items():
         print(f"{name}: {'ok' if passed else 'FAILED'}")
     return 0 if all(checks.values()) else 1

@@ -1,20 +1,20 @@
-# Crachá
+# IconFixer
 
 *[Leia em português](#português)*
 
-Click a window that shows up without an icon in GNOME, and Crachá creates or
+Click a window that shows up without an icon in GNOME, and IconFixer creates or
 fixes its `.desktop` file in `~/.local/share/applications`.
 
 ## Install
 
 Needs GNOME. Tested on GNOME 46 only; the extension also declares 45 and 47 to 49.
-[Other desktops](https://github.com/marcio-goveia/cracha/issues/1) are not supported yet.
+[Other desktops](https://github.com/marcio-goveia/iconfixer/issues/1) are not supported yet.
 
 | Package | Install |
 |---|---|
-| `.deb` | `sudo apt install ./cracha_*_all.deb` |
-| AppImage | `chmod +x Cracha-*.AppImage`, then run it. Needs glibc 2.39 (Ubuntu 24.04) or newer |
-| Flatpak | `flatpak install ./cracha-*.flatpak` |
+| `.deb` | `sudo apt install ./iconfixer_*_all.deb` |
+| AppImage | `chmod +x IconFixer-*.AppImage`, then run it. Needs glibc 2.39 (Ubuntu 24.04) or newer |
+| Flatpak | `flatpak install ./iconfixer-*.flatpak` |
 
 On the first run, click **Ativar extensão** and log out and in once: on Wayland, GNOME
 only loads new extensions at login.
@@ -27,11 +27,11 @@ From the source code, `./install.sh` installs for the current user and
 `./install.sh --uninstall` removes it. The launcher points to this folder, so run it
 again if you move the folder.
 
-`cracha --pick` goes straight to picking, which is handy for a keyboard shortcut.
+`iconfixer --pick` goes straight to picking, which is handy for a keyboard shortcut.
 
 ## How it works
 
-The code is in `src/cracha`.
+The code is in `src/iconfixer`.
 
 - `extension_files/` is a GNOME Shell extension. Only the shell knows which window is
   under the pointer, its class, its process, and which entry it matched.
@@ -44,9 +44,9 @@ The code is in `src/cracha`.
   changed; a copy with the same id overrides them.
 - `icons.py` gathers icons from the current entry, the icon theme, the AppImage,
   the Electron archive, the Windows executable, the program's folder and the X11
-  window. The chosen one is copied to `~/.local/share/icons/cracha`.
+  window. The chosen one is copied to `~/.local/share/icons/iconfixer`.
 
-Entries that get replaced are kept in `~/.local/share/cracha/backups`.
+Entries that get replaced are kept in `~/.local/share/iconfixer/backups`.
 
 ## Limits
 
@@ -61,7 +61,7 @@ packaging/build.sh          # or: packaging/build.sh deb appimage flatpak
 ```
 
 The packages go to `dist/`. The AppImage needs `uv`, the `.deb` needs `dpkg-deb` and the
-Flatpak needs the `org.gnome.Platform//50` runtime. `cracha --self-test` checks a package.
+Flatpak needs the `org.gnome.Platform//50` runtime. `iconfixer --self-test` checks a package.
 
 ## License
 
@@ -69,10 +69,10 @@ Flatpak needs the `org.gnome.Platform//50` runtime. `cracha --self-test` checks 
 
 ## Português
 
-Clique em uma janela que aparece sem ícone no GNOME e o Crachá cria ou corrige o
+Clique em uma janela que aparece sem ícone no GNOME e o IconFixer cria ou corrige o
 `.desktop` dela em `~/.local/share/applications`.
 
 Instale o `.deb`, o AppImage ou o Flatpak, abra o app, clique em **Ativar extensão** e
 entre de novo na sessão uma vez, para o GNOME carregá-la. O Flatpak precisa de acesso
 amplo ao sistema para ver os outros programas, então não fica isolado dele. Os atalhos substituídos ficam em
-`~/.local/share/cracha/backups`.
+`~/.local/share/iconfixer/backups`.

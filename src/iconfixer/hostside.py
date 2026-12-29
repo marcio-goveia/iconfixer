@@ -15,8 +15,8 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from cracha.containers import icon_from_exe, open_asar
-from cracha.process import Launch, Process, detect_launch
+from iconfixer.containers import icon_from_exe, open_asar
+from iconfixer.process import Launch, Process, detect_launch
 
 EXTENSIONS = (".svg", ".png", ".ico", ".xpm")
 SKIPPED_DIRS = {"node_modules", ".git", "locale", "locales", "__pycache__", "site-packages",

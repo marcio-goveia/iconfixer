@@ -4,11 +4,11 @@ from collections.abc import Callable
 
 from gi.repository import Gio, GLib
 
-from cracha.window import WindowInfo
+from iconfixer.window import WindowInfo
 
 SHELL = "org.gnome.Shell"
-PATH = "/io/github/marcio_goveia/Cracha/Picker"
-INTERFACE = "io.github.marcio_goveia.Cracha.Picker"
+PATH = "/io/github/marcio_goveia/IconFixer/Picker"
+INTERFACE = "io.github.marcio_goveia.IconFixer.Picker"
 
 Callback = Callable[[WindowInfo | None, str], None]
 

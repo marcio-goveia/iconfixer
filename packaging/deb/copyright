@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: cracha
-Source: https://github.com/marcio-goveia/cracha
+Upstream-Name: iconfixer
+Source: https://github.com/marcio-goveia/iconfixer
 
 Files: *
 Copyright: 2026 Marcio Goveia

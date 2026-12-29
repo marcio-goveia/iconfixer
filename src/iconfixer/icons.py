@@ -7,11 +7,11 @@ from pathlib import Path
 
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
 
-from cracha import host
-from cracha.containers import largest_from_ico
-from cracha.entries import GENERIC_CLASSES, Entry
-from cracha.process import Launch
-from cracha.window import WindowInfo
+from iconfixer import host
+from iconfixer.containers import largest_from_ico
+from iconfixer.entries import GENERIC_CLASSES, Entry
+from iconfixer.process import Launch
+from iconfixer.window import WindowInfo
 
 MAX_SIZE = 512
 
@@ -161,7 +161,7 @@ def install(candidate: Candidate, entry_id: str) -> str:
         data = bytes(pixbuf.save_to_bufferv("png", [], [])[1])
     # The shell caches images by path, so new contents need a new name.
     digest = hashlib.sha1(data).hexdigest()[:8]
-    path = host.data_home() / "icons" / "cracha"
+    path = host.data_home() / "icons" / "iconfixer"
     path.mkdir(parents=True, exist_ok=True)
     path /= f"{entry_id.removesuffix('.desktop')}-{digest}.{suffix}"
     path.write_bytes(data)

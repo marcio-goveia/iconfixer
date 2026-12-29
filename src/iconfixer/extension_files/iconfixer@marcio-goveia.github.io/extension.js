@@ -8,10 +8,10 @@ import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-const OBJECT_PATH = '/io/github/marcio_goveia/Cracha/Picker';
+const OBJECT_PATH = '/io/github/marcio_goveia/IconFixer/Picker';
 const DBUS_SCHEMA = `
 <node>
-  <interface name="io.github.marcio_goveia.Cracha.Picker">
+  <interface name="io.github.marcio_goveia.IconFixer.Picker">
     <!-- Returns a JSON object, or an empty string when cancelled. -->
     <method name="PickWindow">
       <arg type="s" direction="in" name="hint"/>
@@ -159,7 +159,7 @@ class WindowPicker {
     }
 }
 
-export default class CrachaExtension extends Extension {
+export default class IconFixerExtension extends Extension {
     enable() {
         this._dbus = Gio.DBusExportedObject.wrapJSObject(DBUS_SCHEMA, this);
         this._dbus.export(Gio.DBus.session, OBJECT_PATH);

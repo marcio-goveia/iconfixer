@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from cracha import hostside
+from iconfixer import hostside
 
 FLATPAK_INFO = Path("/.flatpak-info")
 IN_FLATPAK = FLATPAK_INFO.exists()
@@ -24,8 +24,8 @@ def call(function: str, *args):
     if not IN_FLATPAK:
         return hostside.CALLABLE[function](*args)
     result = subprocess.run(
-        ["flatpak-spawn", "--host", "env", f"PYTHONPATH={_app_path()}/share/cracha",
-         "PYTHONDONTWRITEBYTECODE=1", "python3", "-m", "cracha.hostside"],
+        ["flatpak-spawn", "--host", "env", f"PYTHONPATH={_app_path()}/share/iconfixer",
+         "PYTHONDONTWRITEBYTECODE=1", "python3", "-m", "iconfixer.hostside"],
         input=hostside.encode({"function": function, "args": args}),
         capture_output=True, text=True, timeout=60, check=False,
     )  # fmt: skip

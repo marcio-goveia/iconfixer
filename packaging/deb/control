@@ -1,4 +1,4 @@
-Package: cracha
+Package: iconfixer
 Version: @VERSION@
 Section: utils
 Priority: optional
@@ -6,9 +6,9 @@ Architecture: all
 Installed-Size: @SIZE@
 Maintainer: Marcio Goveia <marcio-goveia@users.noreply.github.com>
 Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.4), gir1.2-gdkpixbuf-2.0, librsvg2-common, libglib2.0-bin, x11-utils, desktop-file-utils, gnome-shell (>= 45)
-Homepage: https://github.com/marcio-goveia/cracha
+Homepage: https://github.com/marcio-goveia/iconfixer
 Description: Fix windows that show up without an icon in GNOME
- Click a window that has no icon and Crachá creates or fixes its .desktop file
+ Click a window that has no icon and IconFixer creates or fixes its .desktop file
  for the current user, with the right command, window class and icon.
  .
  It brings a small GNOME Shell extension, which each user turns on in the app.

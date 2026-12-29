@@ -7,8 +7,8 @@ analysis = Analysis(
     [str(Path(SPECPATH) / "launcher.py")],
     pathex=[str(source)],
     datas=[
-        (str(source / "cracha" / "data"), "cracha/data"),
-        (str(source / "cracha" / "extension_files"), "cracha/extension_files"),
+        (str(source / "iconfixer" / "data"), "iconfixer/data"),
+        (str(source / "iconfixer" / "extension_files"), "iconfixer/extension_files"),
     ],
     hiddenimports=["gi.repository.Adw", "gi.repository.Gtk", "gi.repository.GdkPixbuf"],
     hooksconfig={
@@ -21,5 +21,5 @@ analysis = Analysis(
     },
     excludes=["tkinter", "PIL", "numpy"],
 )
-exe = EXE(PYZ(analysis.pure), analysis.scripts, exclude_binaries=True, name="cracha", console=True)
-COLLECT(exe, analysis.binaries, analysis.datas, name="cracha")
+exe = EXE(PYZ(analysis.pure), analysis.scripts, exclude_binaries=True, name="iconfixer", console=True)
+COLLECT(exe, analysis.binaries, analysis.datas, name="iconfixer")

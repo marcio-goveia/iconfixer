@@ -3,11 +3,11 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from cracha import entries as desktop
-from cracha import host, icons
-from cracha.entries import Draft, Entry
-from cracha.process import Launch
-from cracha.window import WindowInfo
+from iconfixer import entries as desktop
+from iconfixer import host, icons
+from iconfixer.entries import Draft, Entry
+from iconfixer.process import Launch
+from iconfixer.window import WindowInfo
 
 
 @dataclass

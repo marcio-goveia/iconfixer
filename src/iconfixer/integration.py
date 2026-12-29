@@ -4,7 +4,7 @@ import os
 import shutil
 from pathlib import Path
 
-from cracha import APP_ID, entries, host
+from iconfixer import APP_ID, entries, host
 
 DATA = Path(__file__).parent / "data"
 SMALL_SIZES = ("16x16", "22x22", "24x24")
@@ -37,5 +37,5 @@ def integrate():
     command = entries.quote_exec([_image()]).replace("\\", "\\\\")
     path = entries.user_dir() / f"{APP_ID}.desktop"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text.replace("Exec=cracha", f"Exec={command}"), encoding="utf-8")
+    path.write_text(text.replace("Exec=iconfixer", f"Exec={command}"), encoding="utf-8")
     entries.update_database()

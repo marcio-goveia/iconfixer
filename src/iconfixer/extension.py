@@ -7,9 +7,9 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-from cracha import host
+from iconfixer import host
 
-UUID = "cracha@marcio-goveia.github.io"
+UUID = "iconfixer@marcio-goveia.github.io"
 BUNDLED = Path(__file__).parent / "extension_files" / UUID
 
 

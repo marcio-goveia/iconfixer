@@ -11,10 +11,10 @@ from pathlib import Path
 
 from gi.repository import GLib
 
-from cracha import host
-from cracha.hostside import clean_env
-from cracha.process import Launch
-from cracha.window import WindowInfo
+from iconfixer import host
+from iconfixer.hostside import clean_env
+from iconfixer.process import Launch
+from iconfixer.window import WindowInfo
 
 GROUP = "Desktop Entry"
 KEEP_ALL = GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS
@@ -30,7 +30,7 @@ def user_dir() -> Path:
 
 
 def backup_dir() -> Path:
-    return host.data_home() / "cracha" / "backups"
+    return host.data_home() / "iconfixer" / "backups"
 
 
 def quote_exec(argv: list[str]) -> str:

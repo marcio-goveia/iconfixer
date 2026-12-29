@@ -13,12 +13,12 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from cracha import entries as desktop  # noqa: E402
-from cracha.containers import largest_from_ico  # noqa: E402
-from cracha.entries import Draft, Entry  # noqa: E402
-from cracha.hostside import parse_net_wm_icon  # noqa: E402
-from cracha.process import Launch, Process, detect_launch  # noqa: E402
-from cracha.window import WindowInfo  # noqa: E402
+from iconfixer import entries as desktop  # noqa: E402
+from iconfixer.containers import largest_from_ico  # noqa: E402
+from iconfixer.entries import Draft, Entry  # noqa: E402
+from iconfixer.hostside import parse_net_wm_icon  # noqa: E402
+from iconfixer.process import Launch, Process, detect_launch  # noqa: E402
+from iconfixer.window import WindowInfo  # noqa: E402
 
 
 def entry(entry_id, **values):
