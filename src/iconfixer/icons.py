@@ -99,7 +99,7 @@ def _window_icon(window: WindowInfo) -> Candidate | None:
     pixbuf = GdkPixbuf.Pixbuf.new_from_bytes(
         GLib.Bytes.new(pixels), GdkPixbuf.Colorspace.RGB, True, 8, width, height, width * 4
     )
-    return from_bytes("Janela", bytes(pixbuf.save_to_bufferv("png", [], [])[1]))
+    return from_bytes("Window", bytes(pixbuf.save_to_bufferv("png", [], [])[1]))
 
 
 def collect(
@@ -124,9 +124,9 @@ def collect(
 
     icon = entry.get("Icon") if entry else ""
     if icon.startswith("/"):
-        add(from_file("Atual", icon))
+        add(from_file("Current", icon))
     else:
-        add(from_name("Atual", icon))
+        add(from_name("Current", icon))
     for label, data in host.call("embedded_icons", asdict(launch)):
         add(from_bytes(label, data))
 
@@ -137,7 +137,7 @@ def collect(
         theme_names.append(f"snap.{launch.name}")
     for name in dict.fromkeys(n for t in theme_names if t for n in (t, t.lower())):
         if name.lower() not in GENERIC_CLASSES and theme().has_icon(name):
-            add(from_name("Tema", name))
+            add(from_name("Theme", name))
 
     found = [
         from_bytes(label, data)

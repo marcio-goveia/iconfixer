@@ -1,4 +1,6 @@
+import ast
 import os
+import re
 import struct
 import sys
 import tempfile
@@ -17,6 +19,7 @@ from iconfixer import entries as desktop  # noqa: E402
 from iconfixer.containers import largest_from_ico  # noqa: E402
 from iconfixer.entries import Draft, Entry  # noqa: E402
 from iconfixer.hostside import parse_net_wm_icon  # noqa: E402
+from iconfixer import i18n  # noqa: E402
 from iconfixer.process import Launch, Process, detect_launch  # noqa: E402
 from iconfixer.window import WindowInfo  # noqa: E402
 
@@ -141,6 +144,28 @@ class IconTest(unittest.TestCase):
         small = struct.pack("<BBBBHHII", 16, 16, 0, 0, 1, 32, 4, 38)
         big = struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(png), 42)
         self.assertEqual(largest_from_ico(head + small + big + b"tiny" + png), png)
+
+
+class TranslationTest(unittest.TestCase):
+    def test_every_text_is_translated(self):
+        used = set()
+        for path in Path(i18n.__file__).parent.glob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text())):
+                if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_":
+                    if isinstance(node.args[0], ast.Constant):
+                        used.add(node.args[0].value)
+        labels = {"Window", "Current", "Theme", "Executable", "App folder", "Chosen"}
+        self.assertEqual(used | labels, set(i18n.PORTUGUESE))
+
+    def test_placeholders_match(self):
+        for english, portuguese in i18n.PORTUGUESE.items():
+            fields = [sorted(re.findall(r"{\w+}", t)) for t in (english, portuguese)]
+            self.assertEqual(fields[0], fields[1], english)
+
+    def test_language_order(self):
+        self.assertIs(i18n._translations(["fr", "pt_BR", "en", "C"]), i18n.PORTUGUESE)
+        self.assertEqual(i18n._translations(["en_US", "en", "pt_BR", "C"]), {})
+        self.assertEqual(i18n._translations(["C"]), {})
 
 
 if __name__ == "__main__":

@@ -148,7 +148,7 @@ def embedded_icons(launch: dict) -> list[list]:
     for path in _webapp_icons(program)[:2]:
         result.append(["Web app", read_file(path)])
     if program.kind == "wine" and program.target:
-        result.append(["Executável", icon_from_exe(program.target) or b""])
+        result.append(["Executable", icon_from_exe(program.target) or b""])
     return [item for item in result if item[1]]
 
 
@@ -170,7 +170,7 @@ def possible_icons(launch: dict, names: list[str]) -> list[list]:
                     pass
     if program.app_dir:
         for path in nearby_files(program.app_dir, known)[: 2 * MAX_PER_SOURCE]:
-            result.append(["Pasta do app", read_file(path)])
+            result.append(["App folder", read_file(path)])
     return [item for item in result if item[1]]
 
 

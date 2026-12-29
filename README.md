@@ -16,7 +16,7 @@ Needs GNOME. Tested on GNOME 46 only; the extension also declares 45 and 47 to 4
 | AppImage | `chmod +x IconFixer-*.AppImage`, then run it. Needs glibc 2.39 (Ubuntu 24.04) or newer |
 | Flatpak | `flatpak install ./iconfixer-*.flatpak` |
 
-On the first run, click **Ativar extensão** and log out and in once: on Wayland, GNOME
+On the first run, click **Turn On Extension** and log out and in once: on Wayland, GNOME
 only loads new extensions at login.
 
 **The Flatpak is not isolated from your system.** To find the command and the icon of
@@ -33,6 +33,8 @@ again if you move the folder.
 
 The code is in `src/iconfixer`.
 
+- `i18n.py` has the translations. The interface follows the system's language: English, or
+  Portuguese when the system uses it.
 - `extension_files/` is a GNOME Shell extension. Only the shell knows which window is
   under the pointer, its class, its process, and which entry it matched.
   `extension.py` installs it.

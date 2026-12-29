@@ -6,6 +6,7 @@ from pathlib import Path
 from iconfixer import entries as desktop
 from iconfixer import host, icons
 from iconfixer.entries import Draft, Entry
+from iconfixer.i18n import _
 from iconfixer.process import Launch
 from iconfixer.window import WindowInfo
 
@@ -82,28 +83,31 @@ def analyze(window: WindowInfo) -> Analysis:
         # Never touch a class that already works.
         startup_class = entry.get("StartupWMClass") or startup_class
         if icons.entry_icon_works(entry.get("Icon")):
-            diagnosis = "O atalho já está associado à janela e o ícone existe. Se quiser, troque o ícone."
+            diagnosis = _("The launcher already matches the window and its icon exists. You can still change the icon.")
         else:
-            diagnosis = "O atalho está associado à janela, mas o ícone dele não foi encontrado."
+            diagnosis = _("The launcher matches the window, but its icon was not found.")
     elif entry:
-        diagnosis = "Existe um atalho para o app, mas ele não está associado a esta janela."
+        diagnosis = _("The app has a launcher, but it does not match this window.")
     else:
-        diagnosis = "Nenhum atalho .desktop corresponde a esta janela."
+        diagnosis = _("No launcher (.desktop file) matches this window.")
 
     warnings = []
     if not startup_class:
         warnings.append(
-            "A janela não informa sua classe, então o GNOME pode não conseguir associá-la ao atalho."
+            _("The window does not report its class, so GNOME may be unable to match it to the launcher.")
         )
     elif startup_class.lower() in desktop.GENERIC_CLASSES:
         warnings.append(
-            f"A classe “{startup_class}” é genérica: outros apps que usam a mesma classe "
-            "também vão aparecer com este ícone."
+            _("The class “{name}” is generic: other apps that use it will show this icon too.")
+            .format(name=startup_class)
         )
     if launch.dropped:
-        warnings.append("Argumentos deixados de fora do comando: " + " ".join(launch.dropped))
+        warnings.append(
+            _("Arguments left out of the command: {arguments}")
+            .format(arguments=" ".join(launch.dropped))
+        )
     if not launch.argv or not launch.argv[0]:
-        warnings.append("Não foi possível ler o processo da janela. Preencha o comando.")
+        warnings.append(_("Could not read the window's process. Fill in the command."))
 
     return Analysis(window, launch, all_entries, entry, template, name, startup_class,
                     icons.collect(window, launch, entry), diagnosis, warnings)  # fmt: skip
