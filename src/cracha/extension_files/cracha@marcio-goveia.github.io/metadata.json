@@ -1,0 +1,7 @@
+{
+  "uuid": "cracha@marcio-goveia.github.io",
+  "name": "Crachá Window Picker",
+  "description": "Lets the Crachá app ask you to click a window and learn which application it belongs to.",
+  "shell-version": ["45", "46", "47", "48", "49"],
+  "version": 1
+}
