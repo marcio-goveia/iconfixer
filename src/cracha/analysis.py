@@ -4,10 +4,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from cracha import entries as desktop
-from cracha import icons
-from cracha.containers import open_asar
+from cracha import host, icons
 from cracha.entries import Draft, Entry
-from cracha.process import Launch, Process, detect_launch
+from cracha.process import Launch
 from cracha.window import WindowInfo
 
 
@@ -41,8 +40,7 @@ class Analysis:
     def command_for(self, base: Entry | None) -> str:
         """Keep the entry's own command unless its program is gone."""
         if base and base.command:
-            program = desktop.real_program(base.command[0])
-            if Path(program).is_file():
+            if host.is_file(base.command[0]):
                 return base.get("Exec")
         suffix = ""
         if self.template and "%" in self.template.get("Exec"):
@@ -60,22 +58,20 @@ def _pretty(name: str) -> str:
 
 
 def analyze(window: WindowInfo) -> Analysis:
-    launch = detect_launch(Process.read(window.pid), window.wm_class)
+    host.forget()
+    found = host.call("inspect", window.pid, window.wm_class)
+    launch = Launch(**found["launch"])
     all_entries = desktop.load_entries()
     entry = desktop.match_entry(window, launch, all_entries)
     matched = desktop.shell_match(window, all_entries)
 
-    template = None
-    if launch.kind == "appimage":
-        path = next(iter(sorted(Path(launch.app_dir).glob("*.desktop"))), None)
-        template = Entry.load(path) if path else None
-    asar = open_asar(launch.app_dir)
+    template = Entry.load(Path("template.desktop"), found["template"])
 
     name = (
         (entry and entry.display_name)
         or (template and template.display_name)
         or (window.title if launch.kind in ("webapp", "steam") else "")
-        or (asar and asar.product_name)
+        or found["product_name"]
         or _pretty(launch.name)
         or window.title
         or window.wm_class
@@ -110,4 +106,4 @@ def analyze(window: WindowInfo) -> Analysis:
         warnings.append("Não foi possível ler o processo da janela. Preencha o comando.")
 
     return Analysis(window, launch, all_entries, entry, template, name, startup_class,
-                    icons.collect(window, launch, entry, asar), diagnosis, warnings)  # fmt: skip
+                    icons.collect(window, launch, entry), diagnosis, warnings)  # fmt: skip

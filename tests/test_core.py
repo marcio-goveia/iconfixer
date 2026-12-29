@@ -16,7 +16,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 from cracha import entries as desktop  # noqa: E402
 from cracha.containers import largest_from_ico  # noqa: E402
 from cracha.entries import Draft, Entry  # noqa: E402
-from cracha.icons import parse_net_wm_icon  # noqa: E402
+from cracha.hostside import parse_net_wm_icon  # noqa: E402
 from cracha.process import Launch, Process, detect_launch  # noqa: E402
 from cracha.window import WindowInfo  # noqa: E402
 
@@ -84,7 +84,7 @@ class SaveTest(unittest.TestCase):
         text = saved.path.read_text()
         for expected in ("Comment=Keep", "Name[pt]=Teste", "Icon=one"):
             self.assertIn(expected, text)
-        again = desktop.save(Draft("foo.desktop", {"Icon": "two"}, Entry.load(saved.path)))
+        again = desktop.save(Draft("foo.desktop", {"Icon": "two"}, Entry.load(saved.path, text)))
         self.assertIn("Icon=two", saved.path.read_text())
         again.undo()
         self.assertEqual(saved.path.read_text(), text)

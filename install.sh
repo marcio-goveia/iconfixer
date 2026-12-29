@@ -32,25 +32,9 @@ for size in $small_sizes; do
 done
 # Changing the directory's date makes GNOME reload the icons.
 touch "$icons"
-cat > "$launcher" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Crachá
-Comment=Fix windows that show up without an icon
-Comment[pt_BR]=Corrija janelas que aparecem sem ícone
-Exec="$here/run.sh"
-Icon=$app_id
-Terminal=false
-Categories=Utility;GTK;
-Keywords=icon;desktop;window;launcher;ícone;atalho;janela;
-StartupWMClass=$app_id
-Actions=Pick;
-
-[Desktop Action Pick]
-Name=Pick a Window
-Name[pt_BR]=Escolher janela
-Exec="$here/run.sh" --pick
-EOF
+# The path may contain characters that are special to sed or to the entry.
+command=$(printf '%s' "$here/run.sh" | sed 's/[&|\\]/\\&/g')
+sed "s|^Exec=cracha|Exec=\"$command\"|" "$here/src/cracha/data/$app_id.desktop" > "$launcher"
 update-desktop-database "$data/applications" 2>/dev/null || true
 extension install
 echo "Crachá installed. Log out and in once to load the window picker."

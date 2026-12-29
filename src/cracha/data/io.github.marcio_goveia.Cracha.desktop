@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Crachá
+Comment=Fix windows that show up without an icon
+Comment[pt_BR]=Corrija janelas que aparecem sem ícone
+Exec=cracha
+Icon=io.github.marcio_goveia.Cracha
+Terminal=false
+Categories=Utility;GTK;
+Keywords=icon;desktop;window;launcher;ícone;atalho;janela;
+StartupNotify=true
+StartupWMClass=io.github.marcio_goveia.Cracha
+Actions=Pick;
+
+[Desktop Action Pick]
+Name=Pick a Window
+Name[pt_BR]=Escolher janela
+Exec=cracha --pick

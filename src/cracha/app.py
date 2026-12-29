@@ -12,7 +12,7 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-from cracha import APP_ID, extension, icons  # noqa: E402
+from cracha import APP_ID, __version__, extension, host, icons, integration  # noqa: E402
 from cracha import entries as desktop  # noqa: E402
 from cracha.analysis import Analysis, analyze  # noqa: E402
 from cracha.picker import Picker  # noqa: E402
@@ -38,7 +38,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.nav.add(self._start_page())
         if extension.needs_update():
             # Loaded by the shell at the next login.
-            extension.install()
+            self._on_activate(None)
 
     # Pages
 
@@ -78,12 +78,28 @@ class MainWindow(Adw.ApplicationWindow):
             button.connect("clicked", self._on_activate)
         self.start_status.set_title(title)
         self.start_status.set_description(text)
-        self.start_status.set_child(button)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.CENTER)
+        if button:
+            box.append(button)
+        if integration.can_integrate():
+            add = Gtk.Button(label="Adicionar o Crachá ao menu", css_classes=["pill"])
+            add.connect("clicked", self._on_integrate)
+            box.append(add)
+        self.start_status.set_child(box)
+
+    def _on_integrate(self, _button):
+        try:
+            integration.integrate()
+        except OSError as error:
+            self._toast(f"Não foi possível adicionar ao menu: {error}")
+            return
+        self._fill_start_page()
+        self._toast("O Crachá está no menu de aplicativos")
 
     def _on_activate(self, _button):
         try:
             extension.install()
-        except OSError as error:
+        except (OSError, GLib.Error) as error:
             self._toast(f"Não foi possível instalar a extensão: {error}")
         self._fill_start_page()
 
@@ -164,7 +180,7 @@ class MainWindow(Adw.ApplicationWindow):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.CENTER)
         path = str(draft.path)
         box.append(Gtk.Label(label=path, selectable=True, focusable=False,
-                             wrap=True, css_classes=["dim-label"]))  # fmt: skip
+                             wrap=True, max_width_chars=48, css_classes=["dim-label"]))  # fmt: skip
         again = Gtk.Button(label="Corrigir outra janela", css_classes=["suggested-action", "pill"])
         again.connect("clicked", lambda _b: self.start_picking())
         undo = Gtk.Button(label="Desfazer", css_classes=["pill"])
@@ -377,6 +393,26 @@ class Application(Adw.Application):
         return 0
 
 
+def self_test() -> int:
+    """Check that a package has everything it needs. Works without a display."""
+    data = Path(__file__).parent / "data"
+    icon = icons.from_bytes("", (data / f"{APP_ID}.svg").read_bytes())
+    checks = {
+        "svg": icon is not None and icon.pixbuf(64) is not None,
+        "extension": (extension.BUNDLED / "extension.js").is_file(),
+        "desktop entry": (data / f"{APP_ID}.desktop").is_file(),
+        "system": host.is_file("sh"),
+        "system programs": host.call("run", ["sh", "-c", "ls / >/dev/null"])[0] == 0,
+        "entries": bool(desktop.load_entries()),
+    }
+    print(f"Crachá {__version__}, GTK 4.{Gtk.get_minor_version()}, libadwaita 1.{Adw.MINOR_VERSION}")
+    for name, passed in checks.items():
+        print(f"{name}: {'ok' if passed else 'FAILED'}")
+    return 0 if all(checks.values()) else 1
+
+
 def main():
+    if "--self-test" in sys.argv:
+        return self_test()
     GLib.set_prgname(APP_ID)
     return Application().run(sys.argv)

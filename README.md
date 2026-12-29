@@ -7,17 +7,27 @@ fixes its `.desktop` file in `~/.local/share/applications`.
 
 ## Install
 
-Needs GNOME, GTK 4, libadwaita and PyGObject. Tested on GNOME 46 only; the extension
-also declares 45 and 47 to 49. Other desktops are not supported yet.
+Needs GNOME. Tested on GNOME 46 only; the extension also declares 45 and 47 to 49.
+[Other desktops](https://github.com/marcio-goveia/cracha/issues/1) are not supported yet.
 
-```sh
-./install.sh              # remove with ./install.sh --uninstall
-```
+| Package | Install |
+|---|---|
+| `.deb` | `sudo apt install ./cracha_*_all.deb` |
+| AppImage | `chmod +x Cracha-*.AppImage`, then run it. Needs glibc 2.39 (Ubuntu 24.04) or newer |
+| Flatpak | `flatpak install ./cracha-*.flatpak` |
 
-Log out and in once: on Wayland, GNOME only loads new extensions at login. The launcher points to this folder, so run `install.sh`
-again if you move it.
+On the first run, click **Ativar extensão** and log out and in once: on Wayland, GNOME
+only loads new extensions at login.
 
-`./run.sh --pick` goes straight to picking, which is handy for a keyboard shortcut.
+**The Flatpak is not isolated from your system.** To find the command and the icon of
+another program, it must read processes and files outside the sandbox, so it asks for the
+`org.freedesktop.Flatpak` permission, which allows running any command.
+
+From the source code, `./install.sh` installs for the current user and
+`./install.sh --uninstall` removes it. The launcher points to this folder, so run it
+again if you move the folder.
+
+`cracha --pick` goes straight to picking, which is handy for a keyboard shortcut.
 
 ## How it works
 
@@ -26,6 +36,8 @@ The code is in `src/cracha`.
 - `extension_files/` is a GNOME Shell extension. Only the shell knows which window is
   under the pointer, its class, its process, and which entry it matched.
   `extension.py` installs it.
+- `hostside.py` holds everything that reads processes and files. In the Flatpak it runs
+  outside the sandbox, through `host.py`.
 - `process.py` turns the process into a command: native programs, scripts,
   AppImage, Flatpak, Snap, Wine, Steam and browser web apps.
 - `entries.py` looks for an existing entry to fix. System entries are never
@@ -41,17 +53,26 @@ Entries that get replaced are kept in `~/.local/share/cracha/backups`.
 - A window that reports no class may not be matchable by any `.desktop` file.
 - Programs that share a generic class, such as `python3`, share the icon too.
 
-## Tests
+## Development
 
 ```sh
 python3 tests/test_core.py
+packaging/build.sh          # or: packaging/build.sh deb appimage flatpak
 ```
+
+The packages go to `dist/`. The AppImage needs `uv`, the `.deb` needs `dpkg-deb` and the
+Flatpak needs the `org.gnome.Platform//50` runtime. `cracha --self-test` checks a package.
+
+## License
+
+[MIT](LICENSE). The AppImage also carries libraries under their own licenses.
 
 ## Português
 
 Clique em uma janela que aparece sem ícone no GNOME e o Crachá cria ou corrige o
 `.desktop` dela em `~/.local/share/applications`.
 
-Rode `./install.sh`, encerre a sessão e entre de novo uma vez, para o GNOME
-carregar a extensão. Os atalhos substituídos ficam em
+Instale o `.deb`, o AppImage ou o Flatpak, abra o app, clique em **Ativar extensão** e
+entre de novo na sessão uma vez, para o GNOME carregá-la. O Flatpak precisa de acesso
+amplo ao sistema para ver os outros programas, então não fica isolado dele. Os atalhos substituídos ficam em
 `~/.local/share/cracha/backups`.

@@ -7,12 +7,14 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
+from cracha import host
+
 UUID = "cracha@marcio-goveia.github.io"
 BUNDLED = Path(__file__).parent / "extension_files" / UUID
 
 
 def _user_copy() -> Path:
-    return Path(GLib.get_user_data_dir()) / "gnome-shell" / "extensions" / UUID
+    return host.data_home() / "gnome-shell" / "extensions" / UUID
 
 
 def _version(directory: Path) -> int:
@@ -22,11 +24,11 @@ def _version(directory: Path) -> int:
         return 0
 
 
-def _settings() -> Gio.Settings | None:
-    source = Gio.SettingsSchemaSource.get_default()
-    if not source or not source.lookup("org.gnome.shell", True):
-        return None
-    return Gio.Settings.new("org.gnome.shell")
+def _get(key: str):
+    """Value of a GNOME Shell setting, None when there is no GNOME Shell."""
+    # The tool sees the system's settings even from inside a package.
+    code, output, _ = host.call("run", ["gsettings", "get", "org.gnome.shell", key])
+    return GLib.Variant.parse(None, output.strip(), None, None).unpack() if code == 0 else None
 
 
 def is_gnome() -> bool:
@@ -35,18 +37,12 @@ def is_gnome() -> bool:
 
 def is_installed() -> bool:
     """Whether the extension is in place and enabled, even if not loaded yet."""
-    settings = _settings()
-    return bool(
-        settings
-        and _version(_user_copy())
-        and UUID in settings.get_strv("enabled-extensions")
-    )
+    return bool(_version(_user_copy())) and UUID in (_get("enabled-extensions") or [])
 
 
 def extensions_disabled() -> bool:
     """Whether the user turned all extensions off."""
-    settings = _settings()
-    return bool(settings and settings.get_boolean("disable-user-extensions"))
+    return bool(_get("disable-user-extensions"))
 
 
 def needs_update() -> bool:
@@ -69,13 +65,16 @@ def uninstall():
 
 def _set_enabled(enable: bool):
     # gnome-extensions cannot enable an extension the shell has not loaded yet.
-    settings = _settings()
-    if not settings:
-        return
     for key, wanted in (("enabled-extensions", enable), ("disabled-extensions", False)):
-        others = [u for u in settings.get_strv(key) if u != UUID]
-        settings.set_strv(key, [*others, UUID] if wanted else others)
-    Gio.Settings.sync()
+        current = _get(key)
+        if current is None:
+            raise OSError("GNOME Shell settings not found")
+        value = [u for u in current if u != UUID] + ([UUID] if wanted else [])
+        if value != current:
+            text = GLib.Variant("as", value).print_(True)
+            code, _, error = host.call("run", ["gsettings", "set", "org.gnome.shell", key, text])
+            if code:
+                raise OSError(error.strip())
 
 
 def request_logout():

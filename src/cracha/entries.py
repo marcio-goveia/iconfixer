@@ -11,6 +11,8 @@ from pathlib import Path
 
 from gi.repository import GLib
 
+from cracha import host
+from cracha.hostside import clean_env
 from cracha.process import Launch
 from cracha.window import WindowInfo
 
@@ -24,17 +26,11 @@ GENERIC_CLASSES = {
 
 
 def user_dir() -> Path:
-    return Path(GLib.get_user_data_dir()) / "applications"
+    return host.data_home() / "applications"
 
 
 def backup_dir() -> Path:
-    return Path(GLib.get_user_data_dir()) / "cracha" / "backups"
-
-
-def data_dirs() -> list[Path]:
-    dirs = [GLib.get_user_data_dir(), *GLib.get_system_data_dirs(),
-            "/var/lib/snapd/desktop", "/var/lib/flatpak/exports/share"]  # fmt: skip
-    return [Path(d) / "applications" for d in dict.fromkeys(dirs)]
+    return host.data_home() / "cracha" / "backups"
 
 
 def quote_exec(argv: list[str]) -> str:
@@ -64,10 +60,10 @@ class Entry:
     keys: GLib.KeyFile
 
     @classmethod
-    def load(cls, path: Path, entry_id: str = "") -> "Entry | None":
+    def load(cls, path: Path, text: str, entry_id: str = "") -> "Entry | None":
         keys = GLib.KeyFile()
         try:
-            keys.load_from_file(str(path), KEEP_ALL)
+            keys.load_from_bytes(GLib.Bytes.new(text.encode()), KEEP_ALL)
         except GLib.Error:
             return None
         return cls(entry_id or path.name, path, keys) if keys.has_group(GROUP) else None
@@ -102,19 +98,8 @@ class Entry:
 
 def load_entries() -> list[Entry]:
     """All entries, the user's overriding system ones with the same id."""
-    entries: dict[str, Entry] = {}
-    for base in data_dirs():
-        for path in sorted(base.rglob("*.desktop")):
-            entry_id = str(path.relative_to(base)).replace("/", "-")
-            if entry_id not in entries:
-                entry = Entry.load(path, entry_id)
-                if entry:
-                    entries[entry_id] = entry
-    return list(entries.values())
-
-
-def real_program(program: str) -> str:
-    return os.path.realpath(shutil.which(program) or program) if program else ""
+    loaded = (Entry.load(Path(path), text, i) for i, path, text in host.call("entry_files"))
+    return [entry for entry in loaded if entry]
 
 
 def _app_flag(argv: list[str]) -> str:
@@ -131,12 +116,12 @@ def _runs_same_program(entry: Entry, launch: Launch) -> bool:
         return _app_flag(argv) != "" and _app_flag(argv) == _app_flag(launch.argv)
     if launch.kind in ("script", "wine"):
         # The interpreter says nothing; the script must be the same.
-        target = os.path.realpath(launch.target)
+        target = host.real_path(launch.target)
         generic = launch.target in launch.argv[:1]
         return not generic and any(
-            "/" in a and os.path.realpath(a) == target for a in argv
+            "/" in a and host.real_path(a) == target for a in argv
         )
-    return real_program(argv[0]) in {real_program(launch.argv[0]), os.path.realpath(launch.target)}
+    return host.real_path(argv[0]) in {host.real_path(launch.argv[0]), host.real_path(launch.target)}
 
 
 def match_entry(window: WindowInfo, launch: Launch, entries: list[Entry]) -> Entry | None:
@@ -149,6 +134,11 @@ def match_entry(window: WindowInfo, launch: Launch, entries: list[Entry]) -> Ent
     classes = {c.lower() for c in (window.wm_class, window.wm_class_instance,
                                    window.gtk_application_id, window.sandboxed_app_id) if c}  # fmt: skip
     classes -= GENERIC_CLASSES
+
+    host.prepare(
+        [launch.target, launch.argv[0] if launch.argv else ""]
+        + [a for e in entries for i, a in enumerate(e.command) if i == 0 or "/" in a]
+    )
 
     def score(entry: Entry) -> int:
         stem = entry.id.removesuffix(".desktop").lower()
@@ -246,7 +236,7 @@ class Draft:
             elif keys.has_group(GROUP) and key in keys.get_keys(GROUP)[0]:
                 keys.remove_key(GROUP, key)
         # A stale TryExec hides the whole entry.
-        if self.base and self.base.get("TryExec") and not shutil.which(self.base.get("TryExec")):
+        if self.base and self.base.get("TryExec") and not host.is_file(self.base.get("TryExec")):
             keys.remove_key(GROUP, "TryExec")
         return keys.to_data()[0]
 
@@ -261,13 +251,13 @@ class Saved:
             shutil.copy2(self.backup, self.path)
         else:
             self.path.unlink(missing_ok=True)
-        _update_database()
+        update_database()
 
 
-def _update_database():
+def update_database():
     tool = shutil.which("update-desktop-database")
     if tool:
-        subprocess.run([tool, str(user_dir())], capture_output=True, check=False)
+        subprocess.run([tool, str(user_dir())], capture_output=True, check=False, env=clean_env())
 
 
 def save(draft: Draft) -> Saved:
@@ -286,7 +276,7 @@ def save(draft: Draft) -> Saved:
     temporary.write_text(draft.render(), encoding="utf-8")
     temporary.chmod(mode)
     temporary.replace(target)
-    _update_database()
+    update_database()
     return Saved(path, backup)
 
 
@@ -298,6 +288,7 @@ def validate(text: str) -> list[str]:
     with tempfile.NamedTemporaryFile("w", suffix=".desktop", encoding="utf-8") as file:
         file.write(text)
         file.flush()
-        result = subprocess.run([tool, file.name], capture_output=True, text=True, check=False)
+        result = subprocess.run([tool, file.name], capture_output=True, text=True,
+                                check=False, env=clean_env())  # fmt: skip
     lines = (result.stdout + result.stderr).splitlines()
     return [line.partition(": ")[2] for line in lines if ": error: " in line]

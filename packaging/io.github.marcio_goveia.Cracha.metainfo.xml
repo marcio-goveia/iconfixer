@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.marcio_goveia.Cracha</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Crachá</name>
+  <summary>Fix windows that show up without an icon</summary>
+  <developer id="io.github.marcio_goveia">
+    <name>Marcio Goveia</name>
+  </developer>
+  <description>
+    <p>Click a window that has no icon in GNOME, and Crachá creates or fixes its desktop
+      entry, with the right command, window class and icon.</p>
+    <p>It needs GNOME, because a small extension tells the app which window was clicked.
+      The extension comes with the app and is turned on in it.</p>
+  </description>
+  <launchable type="desktop-id">io.github.marcio_goveia.Cracha.desktop</launchable>
+  <provides>
+    <binary>cracha</binary>
+  </provides>
+  <url type="homepage">https://github.com/marcio-goveia/cracha</url>
+  <url type="bugtracker">https://github.com/marcio-goveia/cracha/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-29"/>
+  </releases>
+</component>
