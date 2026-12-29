@@ -5,6 +5,12 @@
 Click a window that shows up without an icon in GNOME, and IconFixer creates or
 fixes its `.desktop` file in `~/.local/share/applications`.
 
+![The same window in GNOME's dock: a generic icon before, its own icon after](docs/before-after.png)
+
+| 1. Click the window | 2. Check and save |
+|---|---|
+| ![A window highlighted by the picker](docs/pick.png) | ![The launcher that IconFixer suggests, with name, command and icon](docs/check.png) |
+
 ## Install
 
 Needs GNOME. Tested on GNOME 46 only; the extension also declares 45 and 47 to 49.
