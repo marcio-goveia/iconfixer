@@ -32,8 +32,10 @@ PORTUGUESE = {
     "Create a new launcher": "Criar um atalho novo",
     "Name": "Nome",
     "Command": "Comando",
-    "Working folder (optional)": "Pasta de trabalho (opcional)",
-    "Window class": "Classe da janela",
+    "Saving also links the launcher to this window.":
+        "Salvar também associa o atalho a esta janela.",
+    "The launcher's program was not found, so check the command.":
+        "O programa do atalho não foi encontrado, então confira o comando.",
     "File": "Arquivo",
     "Check the Launcher": "Conferir atalho",
     "Launcher Saved": "Atalho salvo",
@@ -78,8 +80,8 @@ PORTUGUESE = {
     "Could not undo: {error}": "Não foi possível desfazer: {error}",
     "GNOME only tells which window you clicked through an extension. IconFixer brings its own; after turning it on, log out and in once.":
         "O GNOME só revela em qual janela você clicou por meio de uma extensão. O IconFixer já traz a dele; depois de ativar, entre de novo na sessão uma vez.",
-    "GNOME does not recognize the window yet. Close the app and open it from the new launcher; if that does not help, check the window class.":
-        "O GNOME ainda não reconhece a janela. Feche o app e abra pelo novo atalho; se continuar, confira a classe da janela.",
+    "GNOME does not recognize the window yet. Close the app and open it from the launcher.":
+        "O GNOME ainda não reconhece a janela. Feche o app e abra pelo atalho.",
     "The class “{name}” is generic: other apps that use it will show this icon too.":
         "A classe “{name}” é genérica: outros apps que usam a mesma classe também vão aparecer com este ícone.",
     "Arguments left out of the command: {arguments}":

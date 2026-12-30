@@ -24,25 +24,29 @@ class Analysis:
     startup_class: str
     icons: list[icons.Candidate]
     diagnosis: str
+    # Whether the shell already matches the window to the entry.
+    matched: bool = False
     warnings: list[str] = field(default_factory=list)
 
-    def draft(self, base: Entry | None, name: str, command: str, icon: str,
-              workdir: str, startup_class: str) -> Draft:  # fmt: skip
-        values = {"Name": name, "Exec": command, "Icon": icon, "Path": workdir,
-                  "StartupWMClass": startup_class}  # fmt: skip
+    def draft(self, base: Entry | None, name: str, command: str, icon: str) -> Draft:
+        """The entry to write: a fixed copy of base, or a new one."""
+        values = {"Name": name, "Exec": command, "Icon": icon, "Path": self.workdir_for(base),
+                  "StartupWMClass": self.class_for(base)}  # fmt: skip
         if base:
             return Draft(base.id, values, base)
         if self.template:
             for key in ("Comment", "Categories", "MimeType", "Keywords", "GenericName"):
                 if self.template.get(key):
                     values[key] = self.template.get(key)
-        return Draft(desktop.new_entry_id(startup_class, name, self.entries), values)
+        return Draft(desktop.new_entry_id(self.startup_class, name, self.entries), values)
+
+    def needs_command(self, base: Entry | None) -> bool:
+        """Whether the entry has no command that works."""
+        return not base or not base.command or not host.is_file(base.command[0])
 
     def command_for(self, base: Entry | None) -> str:
-        """Keep the entry's own command unless its program is gone."""
-        if base and base.command:
-            if host.is_file(base.command[0]):
-                return base.get("Exec")
+        if not self.needs_command(base):
+            return base.get("Exec")
         suffix = ""
         if self.template and "%" in self.template.get("Exec"):
             code = self.template.get("Exec").rpartition("%")[2][:1]
@@ -50,7 +54,15 @@ class Analysis:
         return desktop.quote_exec(self.launch.argv) + suffix
 
     def workdir_for(self, base: Entry | None) -> str:
-        return base.get("Path") if base else self.launch.workdir
+        return self.launch.workdir if self.needs_command(base) else base.get("Path")
+
+    def class_for(self, base: Entry | None) -> str:
+        # Never touch a class that already works, even a missing one.
+        return base.get("StartupWMClass") if base and self.matched else self.startup_class
+
+    def links_window(self, base: Entry | None) -> bool:
+        """Whether saving also makes an existing entry match the window."""
+        return base is not None and self.class_for(base) != base.get("StartupWMClass")
 
 
 def _pretty(name: str) -> str:
@@ -80,8 +92,6 @@ def analyze(window: WindowInfo) -> Analysis:
     startup_class = desktop.startup_class(window, all_entries, entry)
 
     if entry and matched == entry.id:
-        # Never touch a class that already works.
-        startup_class = entry.get("StartupWMClass") or startup_class
         if icons.entry_icon_works(entry.get("Icon")):
             diagnosis = _("The launcher already matches the window and its icon exists. You can still change the icon.")
         else:
@@ -110,4 +120,5 @@ def analyze(window: WindowInfo) -> Analysis:
         warnings.append(_("Could not read the window's process. Fill in the command."))
 
     return Analysis(window, launch, all_entries, entry, template, name, startup_class,
-                    icons.collect(window, launch, entry), diagnosis, warnings)  # fmt: skip
+                    icons.collect(window, launch, entry), diagnosis,
+                    bool(entry and matched == entry.id), warnings)  # fmt: skip

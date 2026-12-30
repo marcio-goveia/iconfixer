@@ -16,6 +16,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from iconfixer import entries as desktop  # noqa: E402
+from iconfixer.analysis import Analysis  # noqa: E402
 from iconfixer.containers import largest_from_ico  # noqa: E402
 from iconfixer.entries import Draft, Entry  # noqa: E402
 from iconfixer.hostside import parse_net_wm_icon  # noqa: E402
@@ -69,6 +70,35 @@ class MatchTest(unittest.TestCase):
         window = WindowInfo(wm_class="Taken", wm_class_instance="free")
         taken = [entry("x.desktop", StartupWMClass="Taken")]
         self.assertEqual(desktop.startup_class(window, taken, None), "free")
+
+
+class FixTest(unittest.TestCase):
+    def analysis(self, base, matched=False):
+        window = WindowInfo(wm_class="Right")
+        launch = Launch("native", ["/bin/ls", "-x"], "/bin/ls", "/srv/ls")
+        return Analysis(window, launch, [base], base, None, "Detected", "Right", [], "", matched)
+
+    def test_fixing_changes_only_icon_and_class(self):
+        base = entry("foo.desktop", Exec="/bin/ls %U", Path="/tmp", StartupWMClass="Wrong")
+        analysis = self.analysis(base)
+        values = analysis.draft(base, "Test", analysis.command_for(base), "new").values
+        self.assertEqual(values, {"Name": "Test", "Exec": "/bin/ls %U", "Icon": "new",
+                                  "Path": "/tmp", "StartupWMClass": "Right"})  # fmt: skip
+        self.assertTrue(analysis.links_window(base))
+
+    def test_class_that_works_is_kept(self):
+        base = entry("right.desktop", Exec="/bin/ls")
+        analysis = self.analysis(base, matched=True)
+        self.assertEqual(analysis.class_for(base), "")
+        self.assertFalse(analysis.links_window(base))
+        self.assertEqual(analysis.class_for(None), "Right")
+
+    def test_missing_program_is_replaced(self):
+        base = entry("foo.desktop", Exec="/gone/foo", Path="/gone")
+        analysis = self.analysis(base)
+        self.assertTrue(analysis.needs_command(base))
+        self.assertEqual(analysis.command_for(base), "/bin/ls -x")
+        self.assertEqual(analysis.workdir_for(base), "/srv/ls")
 
 
 class SaveTest(unittest.TestCase):

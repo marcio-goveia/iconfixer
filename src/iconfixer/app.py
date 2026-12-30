@@ -160,13 +160,14 @@ class MainWindow(Adw.ApplicationWindow):
             group.add(self.target)
         self.name_row = Adw.EntryRow(title=_("Name"), text=analysis.name)
         self.command_row = Adw.EntryRow(title=_("Command"))
-        self.workdir_row = Adw.EntryRow(title=_("Working folder (optional)"))
-        self.class_row = Adw.EntryRow(title=_("Window class"), text=analysis.startup_class)
         self.path_row = Adw.ActionRow(title=_("File"), css_classes=["property"], subtitle_lines=2)
-        for row in (self.name_row, self.command_row, self.workdir_row, self.class_row):
+        for row in (self.name_row, self.command_row):
             group.add(row)
             row.connect("changed", lambda *_: self._validate())
         group.add(self.path_row)
+        self.note = Gtk.Label(wrap=True, margin_top=12, justify=Gtk.Justification.CENTER,
+                              css_classes=["dim-label"])  # fmt: skip
+        group.add(self.note)
         page.add(group)
 
         self.candidates = []
@@ -250,18 +251,30 @@ class MainWindow(Adw.ApplicationWindow):
         return self.analysis.entry if reuse else None
 
     def _fill_target(self):
-        self.command_row.set_text(self.analysis.command_for(self.base))
-        self.workdir_row.set_text(self.analysis.workdir_for(self.base))
+        """Fixing asks only for the icon, unless the command does not work."""
+        base = self.base
+        broken = base is not None and self.analysis.needs_command(base)
+        self.name_row.set_visible(base is None)
+        self.command_row.set_visible(base is None or broken)
+        self.command_row.set_text(self.analysis.command_for(base))
+        notes = []
+        if self.analysis.links_window(base):
+            notes.append(_("Saving also links the launcher to this window."))
+        if broken:
+            notes.append(_("The launcher's program was not found, so check the command."))
+        self.note.set_label("\n".join(notes))
+        self.note.set_visible(bool(notes))
         self._validate()
 
+    def _name(self):
+        return self.base.display_name if self.base else self.name_row.get_text().strip()
+
     def _draft(self, icon=""):
-        return self.analysis.draft(
-            self.base, self.name_row.get_text().strip(), self.command_row.get_text().strip(),
-            icon, self.workdir_row.get_text().strip(), self.class_row.get_text().strip(),
-        )  # fmt: skip
+        command = self.command_row.get_text().strip()
+        return self.analysis.draft(self.base, self._name(), command, icon)
 
     def _validate(self):
-        ready = self.name_row.get_text().strip() and self.command_row.get_text().strip()
+        ready = self._name() and self.command_row.get_text().strip()
         self.save_button.set_sensitive(bool(ready and self._selected_icon()))
         self.path_row.set_subtitle(GLib.markup_escape_text(str(self._draft().path)))
 
@@ -357,8 +370,8 @@ class MainWindow(Adw.ApplicationWindow):
         elif window:
             status.set_title(_("Launcher Saved, but Not Matched"))
             status.set_description(_(
-                "GNOME does not recognize the window yet. Close the app and open it from the new "
-                "launcher; if that does not help, check the window class."
+                "GNOME does not recognize the window yet. Close the app and open it from the "
+                "launcher."
             ))
         else:
             status.set_description(_("Close and open the app for the icon to show up."))
