@@ -15,6 +15,10 @@ It also fixes types of file: choose **Fix a File Type**, then an extension and i
 IconFixer lists the extensions in your folders that have no icon, and registers the ones
 that the system does not know.
 
+| 1. Choose the extension | 2. Choose the icon |
+|---|---|
+| ![Extensions without an icon found in the user's folders](docs/extension.png) | ![Icons for the .garden extension, with a generated one selected](docs/file-type.png) |
+
 ## Install
 
 Needs GNOME. Tested on GNOME 46 only; the extension also declares 45 and 47 to 49.
