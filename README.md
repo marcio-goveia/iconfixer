@@ -11,6 +11,10 @@ fixes its `.desktop` file in `~/.local/share/applications`.
 |---|---|
 | ![A window highlighted by the picker](docs/pick.png) | ![The launcher that IconFixer suggests, with name, command and icon](docs/check.png) |
 
+It also fixes types of file: choose **Fix a File Type**, then an extension and its icon.
+IconFixer lists the extensions in your folders that have no icon, and registers the ones
+that the system does not know.
+
 ## Install
 
 Needs GNOME. Tested on GNOME 46 only; the extension also declares 45 and 47 to 49.
@@ -50,15 +54,31 @@ The code is in `src/iconfixer`.
   AppImage, Flatpak, Snap, Wine, Steam and browser web apps.
 - `entries.py` looks for an existing entry to fix. System entries are never
   changed; a copy with the same id overrides them.
+- `filetypes.py` finds out which icon an extension really gets, and installs another one.
 - `icons.py` gathers icons from the current entry, the icon theme, the AppImage,
   the Electron archive, the Windows executable, the program's folder and the X11
   window. The chosen one is copied to `~/.local/share/icons/iconfixer`.
 
 Entries that get replaced are kept in `~/.local/share/iconfixer/backups`.
 
+### File types
+
+GTK tries every icon name of a type, including the generic one, in a theme before it goes to
+the next theme. So when a program installs its icon in `hicolor`, a generic icon in the
+current theme hides it. IconFixer copies the icon to the user's part of the theme that wins,
+in `~/.local/share/icons/<theme>`. Themes that do not inherit from that one are not covered.
+
+New types, and new icons for types that already have one, are defined in
+`~/.local/share/mime/packages/zz-iconfixer-*.xml`. A new type keeps opening with the same
+programs when a sample file tells what it contains.
+
+What was created for each type is listed in `~/.local/share/iconfixer/filetypes`. To remove it
+at any time, open the extension again and click **Restore Original Icon**.
+
 ## Limits
 
 - A window that reports no class may not be matchable by any `.desktop` file.
+- A type can have several extensions, and they all get the same icon.
 - Programs that share a generic class, such as `python3`, share the icon too.
 
 ## Development
@@ -79,6 +99,10 @@ Flatpak needs the `org.gnome.Platform//50` runtime. `iconfixer --self-test` chec
 
 Clique em uma janela que aparece sem ícone no GNOME e o IconFixer cria ou corrige o
 `.desktop` dela em `~/.local/share/applications`.
+
+Ele também corrige tipos de arquivo: clique em **Corrigir tipo de arquivo**, escolha a
+extensão e depois o ícone. As extensões sem ícone das suas pastas já aparecem em uma lista.
+Para voltar atrás, abra a extensão de novo e clique em **Restaurar ícone original**.
 
 Instale o `.deb`, o AppImage ou o Flatpak, abra o app, clique em **Ativar extensão** e
 entre de novo na sessão uma vez, para o GNOME carregá-la. O Flatpak precisa de acesso

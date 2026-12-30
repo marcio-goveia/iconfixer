@@ -5,6 +5,7 @@ sandbox, with the system's Python (see host.py).
 """
 
 import base64
+import configparser
 import glob
 import json
 import os
@@ -12,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
@@ -25,6 +27,9 @@ UNRELATED = re.compile(r"tray|cursor|button|btn|arrow|toolbar|sprite|disabled|ba
 MAX_VISITED = 5000
 MAX_PER_SOURCE = 6
 MAX_FILE_BYTES = 20 * 1024 * 1024
+MAX_SCANNED = 200_000
+MAX_SCAN_DEPTH = 6
+UNKNOWN_TYPE = "application/octet-stream"
 
 # Set by the AppImage for its own libraries; they would break the system's programs.
 BUNDLE_VARIABLES = (
@@ -184,7 +189,102 @@ def window_icon(xid: str, wm_class: str, pid: int) -> list | None:
     return list(icon) if icon else None
 
 
+def file_types(extensions: list[str]) -> list[list]:
+    """[type, icon names] that GNOME gives to each extension.
+
+    The type is empty when none is registered. The last name is the generic icon.
+    """
+    if not extensions:
+        return []
+    with tempfile.TemporaryDirectory() as directory:
+        paths = [f"{directory}/{i}.{extension}" for i, extension in enumerate(extensions)]
+        for path in paths:
+            # Empty files have a type of their own.
+            Path(path).write_text("x\n", encoding="utf-8")
+        result = _file_info(paths)
+    if len(result) != len(extensions):
+        raise OSError("gio info failed")
+    return [
+        ["" if by_name == UNKNOWN_TYPE else full, names] for by_name, full, names in result
+    ]
+
+
+def content_type(path: str) -> str:
+    """Type of a file, from its contents when its name says nothing."""
+    info = _file_info([path])
+    return info[0][1] if info else ""
+
+
+def scan_extensions() -> list[list]:
+    """[extension, sample file, count] in the home folder, most common first."""
+    home = str(Path.home())
+    found: dict[str, list] = {}
+    visited = 0
+    for base, dirs, files in os.walk(home):
+        depth = base[len(home) :].count("/")
+        dirs[:] = sorted(
+            d for d in dirs if d[0] != "." and d not in SKIPPED_DIRS and depth < MAX_SCAN_DEPTH
+        )
+        for name in files:
+            stem, _, extension = name.rpartition(".")
+            if stem and re.fullmatch(r"(?=.*[a-z])[a-z0-9_+-]{1,16}", extension, re.I | re.A):
+                item = found.setdefault(extension.lower(), [extension, f"{base}/{name}", 0])
+                item[2] += 1
+        visited += len(files)
+        if visited > MAX_SCANNED:
+            break
+    return sorted(found.values(), key=lambda item: (-item[2], item[0]))
+
+
+def theme_directories(theme: str) -> list[list]:
+    """[directory, size in pixels] where an icon theme keeps the icons of file types."""
+    roots = [f"{Path.home()}/.icons", *(f"{d}/icons" for d in data_dirs())]
+    for root in roots:
+        text = read_file(f"{root}/{theme}/index.theme").decode("utf-8", "replace")
+        if text:
+            return parse_theme_directories(text)
+    return []
+
+
 # Helpers
+
+
+def _file_info(paths: list[str]) -> list[list]:
+    """[type from the name, full type, icon names] of each file."""
+    keys = ("fast-content-type", "content-type", "icon")
+    attributes = ",".join(f"standard::{key}" for key in keys)
+    output = run(["gio", "info", "-a", attributes, *paths])[1]
+    result = []
+    for block in re.split(r"^uri: ", output, flags=re.MULTILINE)[1:]:
+        values = dict(re.findall(r"^  standard::([\w-]+): (.*)$", block, re.MULTILINE))
+        names = [n for n in values.get("icon", "").split(", ") if not n.endswith("-symbolic")]
+        full = values.get("content-type", UNKNOWN_TYPE)
+        result.append([values.get("fast-content-type", UNKNOWN_TYPE), full, names])
+    return result
+
+
+def parse_theme_directories(text: str) -> list[list]:
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        parser.read_string(text)
+    except configparser.Error:
+        return []
+    result = []
+    for name in parser.sections():
+        section = parser[name]
+        if section.get("Context", "").lower() != "mimetypes" or "symbolic" in name:
+            continue
+        # The name becomes a path to write to.
+        if name.startswith("/") or ".." in name:
+            continue
+        try:
+            size = section.getint("Size", 48)
+            if section.get("Type", "").lower() == "scalable":
+                size = max(size, section.getint("MaxSize", size))
+            result.append([name, size * section.getint("Scale", 1)])
+        except ValueError:
+            continue
+    return result
 
 
 def name_score(path: str, names: set[str]) -> int:
@@ -300,7 +400,8 @@ def decode(text: str):
 CALLABLE = {
     function.__name__: function
     for function in (run, read_file, entry_files, resolve, find_icon, inspect, embedded_icons,
-                     possible_icons, window_icon)  # fmt: skip
+                     possible_icons, window_icon, file_types, content_type, scan_extensions,
+                     theme_directories)  # fmt: skip
 }
 
 

@@ -5,8 +5,9 @@ from gi.repository import GLib
 PORTUGUESE = {
     "Click the window without an icon · Esc cancels":
         "Clique na janela sem ícone · Esc cancela",
-    "Which window has no icon?": "Qual janela está sem ícone?",
-    "Click the button, then the app's window.": "Clique no botão e depois na janela do app.",
+    "What has no icon?": "O que está sem ícone?",
+    "Pick the window of an app, or a type of file.":
+        "Escolha a janela de um app ou um tipo de arquivo.",
     "Pick a Window": "Escolher janela",
     "Works Only on GNOME": "Funciona apenas no GNOME",
     "IconFixer cannot identify windows on other desktops yet.":
@@ -88,7 +89,49 @@ PORTUGUESE = {
         "A classe “{name}” é genérica: outros apps que usam a mesma classe também vão aparecer com este ícone.",
     "Arguments left out of the command: {arguments}":
         "Argumentos deixados de fora do comando: {arguments}",
-    # Where an icon came from (see icons.py and hostside.py)
+    # File types
+    "Fix a File Type": "Corrigir tipo de arquivo",
+    "Which extension?": "Qual extensão?",
+    "Type it, or choose a file that has it.": "Digite ou escolha um arquivo que a tenha.",
+    "Choose a File…": "Escolher arquivo…",
+    "Choose a File": "Escolher arquivo",
+    "Extension, such as .rpp": "Extensão, como .rpp",
+    "Without an icon in your folders": "Sem ícone nas suas pastas",
+    "Files found: {count}": "Arquivos encontrados: {count}",
+    "None found.": "Nenhuma encontrada.",
+    "That is not a file extension": "Isso não é uma extensão de arquivo",
+    "That file has no extension": "Esse arquivo não tem extensão",
+    "Could not check the extension: {error}": "Não foi possível verificar a extensão: {error}",
+    "The system does not know this extension. IconFixer will register it.":
+        "O sistema não conhece esta extensão. O IconFixer vai registrá-la.",
+    "This type already has an icon. You can still change it.":
+        "Este tipo já tem um ícone. Se quiser, troque.",
+    "The system knows this type, but shows a generic icon for it.":
+        "O sistema conhece este tipo, mas mostra um ícone genérico para ele.",
+    "Applies to all files of the type {type}.": "Vale para todos os arquivos do tipo {type}.",
+    "IconFixer changed the icon of this type.": "O IconFixer alterou o ícone deste tipo.",
+    "Restore Original Icon": "Restaurar ícone original",
+    "Original icon restored": "Ícone original restaurado",
+    "Could not restore: {error}": "Não foi possível restaurar: {error}",
+    "Choose the Icon": "Escolher ícone",
+    "Icon Saved": "Ícone salvo",
+    "If the old icon is still there, close all windows of the file manager and open it again.":
+        "Se o ícone antigo continuar, feche todas as janelas do gerenciador de arquivos e abra de novo.",
+    "Icon Saved, but Not in Use": "Ícone salvo, mas não usado",
+    "Something else in the system decides the icon of this type. You can undo the change.":
+        "Outra coisa no sistema define o ícone deste tipo. Você pode desfazer a alteração.",
+    "Fix Another Type": "Corrigir outro tipo",
+    # Where an icon came from (see icons.py, hostside.py and filetypes.py)
+    "Generated": "Gerado",
+    "App": "App",
+    "Text": "Texto",
+    "Document": "Documento",
+    "Spreadsheet": "Planilha",
+    "Image": "Imagem",
+    "Audio": "Áudio",
+    "Video": "Vídeo",
+    "Archive": "Compactado",
+    "Script": "Script",
     "Window": "Janela",
     "Current": "Atual",
     "Theme": "Tema",

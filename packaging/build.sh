@@ -122,7 +122,7 @@ build_flatpak() {
         --talk-name=org.freedesktop.Flatpak \
         --talk-name=org.gnome.Shell --talk-name=org.gnome.SessionManager \
         --filesystem=xdg-data/applications:create --filesystem=xdg-data/icons:create \
-        --filesystem=xdg-data/iconfixer:create \
+        --filesystem=xdg-data/iconfixer:create --filesystem=xdg-data/mime:create \
         --filesystem=xdg-data/gnome-shell/extensions:create
     flatpak build-export "$repo" "$app" stable >/dev/null
     flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \

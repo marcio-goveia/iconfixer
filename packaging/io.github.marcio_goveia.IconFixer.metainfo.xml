@@ -11,7 +11,9 @@
   <description>
     <p>Click a window that has no icon in GNOME, and IconFixer creates or fixes its desktop
       entry, with the right command, window class and icon.</p>
-    <p>It needs GNOME, because a small extension tells the app which window was clicked.
+    <p>It also gives an icon to types of file that show a generic one: choose the extension,
+      then the icon.</p>
+    <p>Picking windows needs GNOME, because a small extension tells the app which window was clicked.
       The extension comes with the app and is turned on in it.</p>
   </description>
   <launchable type="desktop-id">io.github.marcio_goveia.IconFixer.desktop</launchable>

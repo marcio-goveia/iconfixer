@@ -5,7 +5,9 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
@@ -16,11 +18,12 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from iconfixer import entries as desktop  # noqa: E402
+from iconfixer import filetypes  # noqa: E402
 from iconfixer.analysis import Analysis  # noqa: E402
 from iconfixer.containers import largest_from_ico  # noqa: E402
 from iconfixer.entries import Draft, Entry  # noqa: E402
-from iconfixer.hostside import parse_net_wm_icon  # noqa: E402
-from iconfixer import i18n  # noqa: E402
+from iconfixer.hostside import parse_net_wm_icon, parse_theme_directories  # noqa: E402
+from iconfixer import i18n, icons  # noqa: E402
 from iconfixer.process import Launch, Process, detect_launch  # noqa: E402
 from iconfixer.window import WindowInfo  # noqa: E402
 
@@ -176,6 +179,100 @@ class IconTest(unittest.TestCase):
         self.assertEqual(largest_from_ico(head + small + big + b"tiny" + png), png)
 
 
+class FileTypeTest(unittest.TestCase):
+    def file_type(self, mime="", names=(), found="", **values):
+        return filetypes.FileType("Foo", mime, list(names), filetypes.Located(found, "T"), **values)
+
+    def test_extension_is_cleaned(self):
+        for text in ("*.foo", ".foo", " foo "):
+            self.assertEqual(filetypes.parse_extension(text), "foo")
+        self.assertEqual(filetypes.parse_extension(".tar.gz"), "tar.gz")
+        for text in ("", ".", "a/b", "a*", "../x", "a b"):
+            self.assertEqual(filetypes.parse_extension(text), "", text)
+
+    def test_generic_icon_is_not_an_own_icon(self):
+        names = ["app-doc", "application-x-foo", "application-x-generic"]
+        hidden = self.file_type("application/x-foo", names, "application-x-generic")
+        self.assertTrue(hidden.needs_icon)
+        # "app-doc" may belong to other types too.
+        self.assertEqual(hidden.icon_name, "application-x-foo")
+        shown = self.file_type("application/x-foo", names, "app-doc")
+        self.assertFalse(shown.needs_icon)
+        # The same name would lose to the system's file.
+        self.assertEqual(shown.icon_name, "iconfixer-application-x-foo")
+        self.assertIn('<icon name="iconfixer-application-x-foo"/>', filetypes.render_type(shown))
+
+    def test_new_type_keeps_the_programs_of_its_parent(self):
+        root = ElementTree.fromstring(filetypes.render_type(self.file_type(parent="text/plain")))
+        space = "{http://www.freedesktop.org/standards/shared-mime-info}"
+        mime = root.find(f"{space}mime-type")
+        self.assertEqual(mime.get("type"), "application/x-extension-foo")
+        self.assertEqual(mime.find(f"{space}sub-class-of").get("type"), "text/plain")
+        self.assertEqual(mime.find(f"{space}glob").get("pattern"), "*.foo")
+
+    def test_theme_directories(self):
+        text = """[Icon Theme]
+Name=T
+[16x16@2x/mimetypes]
+Context=MimeTypes
+Size=16
+Scale=2
+[scalable/mimetypes]
+Context=MimeTypes
+Size=16
+MaxSize=512
+Type=Scalable
+[48x48/apps]
+Context=Applications
+Size=48
+[../../evil]
+Context=MimeTypes
+Size=48
+"""
+        self.assertEqual(parse_theme_directories(text),
+                         [["16x16@2x/mimetypes", 32], ["scalable/mimetypes", 512]])  # fmt: skip
+
+    def test_restore_removes_only_what_was_created(self):
+        icon = icons.from_bytes("", b'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>')
+        name = "application-x-extension-foo"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            foreign = root / "icons/hicolor/48x48/mimetypes/other.png"
+            foreign.parent.mkdir(parents=True)
+            foreign.write_bytes(b"other")
+            with mock.patch.object(filetypes.host, "data_home", lambda: root):
+                new = filetypes.FileType("foo", "", [], filetypes.Located("", "hicolor"))
+                filetypes.save(new, icon)
+                mime = new.new_mime
+                # As if the app had been closed and opened again.
+                later = filetypes.FileType("foo", mime, [name, "application-x-generic"],
+                                           filetypes.Located(name, "hicolor"),
+                                           created=filetypes._created_files(mime))  # fmt: skip
+                self.assertTrue(later.is_ours)
+                filetypes.save(later, icon).undo()
+                self.assertEqual(filetypes._created_files(mime), later.created)
+                filetypes.save(later, icon)
+                filetypes.restore(later)
+                self.assertEqual(filetypes._created_files(mime), [])
+            self.assertEqual([p for p in root.rglob("*") if name in p.name], [])
+            self.assertNotIn("foo", (root / "mime/globs2").read_text())
+            self.assertEqual(foreign.read_bytes(), b"other")
+
+    def test_undo_restores_files_and_directories(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "old").write_bytes(b"old")
+            (root / "gone").write_bytes(b"gone")
+            changes = filetypes.Changes()
+            changes.write(root / "old", b"new")
+            changes.write(root / "a" / "b" / "c", b"c")
+            changes.remove(root / "gone")
+            self.assertEqual((root / "old").read_bytes(), b"new")
+            changes.undo()
+            self.assertEqual({p.name: p.read_bytes() for p in root.iterdir()},
+                             {"old": b"old", "gone": b"gone"})  # fmt: skip
+
+
 class TranslationTest(unittest.TestCase):
     def test_every_text_is_translated(self):
         used = set()
@@ -184,7 +281,8 @@ class TranslationTest(unittest.TestCase):
                 if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_":
                     if isinstance(node.args[0], ast.Constant):
                         used.add(node.args[0].value)
-        labels = {"Window", "Current", "Theme", "Executable", "App folder", "Chosen"}
+        labels = {"Window", "Current", "Theme", "Executable", "App folder", "Chosen",
+                  "Generated", "App", *(label for label, _ in filetypes.GENERIC_ICONS)}
         self.assertEqual(used | labels, set(i18n.PORTUGUESE))
 
     def test_placeholders_match(self):
