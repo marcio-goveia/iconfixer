@@ -109,7 +109,8 @@ class MainWindow(Adw.ApplicationWindow):
     @staticmethod
     def _page(child, title, tag, bottom=None):
         view = Adw.ToolbarView(content=child)
-        view.add_top_bar(Adw.HeaderBar())
+        # The bottom bar has its own way back.
+        view.add_top_bar(Adw.HeaderBar(show_back_button=bottom is None))
         if bottom:
             view.add_bottom_bar(bottom)
             view.set_bottom_bar_style(Adw.ToolbarStyle.RAISED)
@@ -164,15 +165,20 @@ class MainWindow(Adw.ApplicationWindow):
         page.add(group)
 
         # Always in sight, however many icons there are.
-        self.note = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER,
-                              css_classes=["dim-label"])  # fmt: skip
-        self.save_button = Gtk.Button(css_classes=["suggested-action", "pill"],
-                                      halign=Gtk.Align.CENTER)  # fmt: skip
+        self.note = Gtk.Label(wrap=True, xalign=0, hexpand=True, css_classes=["dim-label"])
+        cancel = Gtk.Button(label=_("Cancel"), valign=Gtk.Align.CENTER)
+        cancel.connect("clicked", lambda _button: self.nav.pop_to_tag("start"))
+        self.save_content = Adw.ButtonContent(icon_name="object-select-symbolic")
+        self.save_button = Gtk.Button(child=self.save_content, valign=Gtk.Align.CENTER,
+                                      css_classes=["suggested-action"])  # fmt: skip
         self.save_button.connect("clicked", self._on_save)
-        bottom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12,
-                         margin_bottom=12, margin_start=12, margin_end=12)  # fmt: skip
-        bottom.append(self.note)
-        bottom.append(self.save_button)
+        buttons = Gtk.Box(spacing=12)
+        buttons.append(cancel)
+        buttons.append(self.save_button)
+        row = Gtk.Box(spacing=12, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+        row.append(self.note)
+        row.append(buttons)
+        bottom = Adw.Clamp(maximum_size=600, child=row)
 
         self.candidates = []
         for candidate in analysis.icons:
@@ -258,7 +264,7 @@ class MainWindow(Adw.ApplicationWindow):
         """Fixing asks only for the icon, unless the command does not work."""
         base = self.base
         broken = base is not None and self.analysis.needs_command(base)
-        self.save_button.set_label(_("Fix Icon") if base else _("Create Launcher"))
+        self.save_content.set_label(_("Fix Icon") if base else _("Create Launcher"))
         self.name_row.set_visible(base is None)
         self.command_row.set_visible(base is None or broken)
         self.command_row.set_text(self.analysis.command_for(base))
@@ -268,7 +274,6 @@ class MainWindow(Adw.ApplicationWindow):
         if broken:
             notes.append(_("The launcher's program was not found, so check the command."))
         self.note.set_label("\n".join(notes))
-        self.note.set_visible(bool(notes))
         self._validate()
 
     def _name(self):
