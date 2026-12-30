@@ -22,7 +22,8 @@ PORTUGUESE = {
     "Turn On Extension": "Ativar extensão",
     "Add IconFixer to the Menu": "Adicionar o IconFixer ao menu",
     "IconFixer is in the applications menu": "O IconFixer está no menu de aplicativos",
-    "Save": "Salvar",
+    "Fix Icon": "Corrigir ícone",
+    "Create Launcher": "Criar atalho",
     "Other File…": "Outro arquivo…",
     "Icon": "Ícone",
     "No icon found. Choose an image file.":

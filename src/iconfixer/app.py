@@ -107,19 +107,15 @@ class MainWindow(Adw.ApplicationWindow):
         self._fill_start_page()
 
     @staticmethod
-    def _page(child, title, tag, *header_end):
-        header = Adw.HeaderBar()
-        for widget in header_end:
-            header.pack_end(widget)
+    def _page(child, title, tag, bottom=None):
         view = Adw.ToolbarView(content=child)
-        view.add_top_bar(header)
+        view.add_top_bar(Adw.HeaderBar())
+        if bottom:
+            view.add_bottom_bar(bottom)
+            view.set_bottom_bar_style(Adw.ToolbarStyle.RAISED)
         return Adw.NavigationPage(child=view, title=title, tag=tag)
 
     def _result_page(self, analysis: Analysis):
-        save = Gtk.Button(label=_("Save"), css_classes=["suggested-action"])
-        save.connect("clicked", self._on_save)
-        self.save_button = save
-
         page = Adw.PreferencesPage()
 
         summary = Adw.PreferencesGroup()
@@ -165,17 +161,25 @@ class MainWindow(Adw.ApplicationWindow):
             group.add(row)
             row.connect("changed", lambda *_: self._validate())
         group.add(self.path_row)
-        self.note = Gtk.Label(wrap=True, margin_top=12, justify=Gtk.Justification.CENTER,
-                              css_classes=["dim-label"])  # fmt: skip
-        group.add(self.note)
         page.add(group)
+
+        # Always in sight, however many icons there are.
+        self.note = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER,
+                              css_classes=["dim-label"])  # fmt: skip
+        self.save_button = Gtk.Button(css_classes=["suggested-action", "pill"],
+                                      halign=Gtk.Align.CENTER)  # fmt: skip
+        self.save_button.connect("clicked", self._on_save)
+        bottom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12,
+                         margin_bottom=12, margin_start=12, margin_end=12)  # fmt: skip
+        bottom.append(self.note)
+        bottom.append(self.save_button)
 
         self.candidates = []
         for candidate in analysis.icons:
             self._add_candidate(candidate)
         self._fill_target()
         self._select_icon(0)
-        return self._page(page, _("Check the Launcher"), "result", save)
+        return self._page(page, _("Check the Launcher"), "result", bottom)
 
     def _done_page(self, draft: desktop.Draft):
         page = Adw.StatusPage(icon_name="emblem-ok-symbolic", title=_("Launcher Saved"))
@@ -254,6 +258,7 @@ class MainWindow(Adw.ApplicationWindow):
         """Fixing asks only for the icon, unless the command does not work."""
         base = self.base
         broken = base is not None and self.analysis.needs_command(base)
+        self.save_button.set_label(_("Fix Icon") if base else _("Create Launcher"))
         self.name_row.set_visible(base is None)
         self.command_row.set_visible(base is None or broken)
         self.command_row.set_text(self.analysis.command_for(base))

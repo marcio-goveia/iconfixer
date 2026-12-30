@@ -7,7 +7,7 @@ fixes its `.desktop` file in `~/.local/share/applications`.
 
 ![The same window in GNOME's dock: a generic icon before, its own icon after](docs/before-after.png)
 
-| 1. Click the window | 2. Check and save |
+| 1. Click the window | 2. Check and confirm |
 |---|---|
 | ![A window highlighted by the picker](docs/pick.png) | ![The launcher that IconFixer suggests, with name, command and icon](docs/check.png) |
 
